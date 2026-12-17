@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>搞钱原型深度自测 · 40 题</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+  :root{
+    --bg:#EDE9E3; --card:#F6F3EE; --card-2:#FBF9F5;
+    --ink:#46423D; --sub:#8B837A; --line:#D9D2C8; --line-soft:#E6E1D8;
+    --accent:#9DB4B8; --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased;
+    position:relative;overflow-x:hidden;
+  }
+  .deco{position:fixed;inset:0;pointer-events:none;z-index:0;}
+  .deco .ring{position:absolute;top:-120px;right:-120px;width:320px;height:320px;border:1px solid var(--line);border-radius:50%;opacity:.6;}
+  .deco .ring2{position:absolute;top:-70px;right:-70px;width:220px;height:220px;border:1px solid var(--line-soft);border-radius:50%;}
+  .deco .dots{position:absolute;bottom:60px;left:-40px;width:160px;height:160px;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:18px 18px;opacity:.35;}
+  .deco .line{position:absolute;top:40%;left:0;width:100%;height:1px;background:var(--line-soft);opacity:.5;transform:rotate(-8deg);}
+
+  .wrap{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:32px 22px 72px;}
+  .view{display:none;animation:fade .35s ease;}
+  .view.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+  .card{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--radius);padding:24px;}
+  .eyebrow{font-size:13px;letter-spacing:.18em;color:var(--sub);text-transform:uppercase;margin-bottom:14px;}
+  .hero{padding:44px 0 8px;}
+  h1{font-size:30px;font-weight:700;letter-spacing:.02em;margin-bottom:16px;}
+  .lead{color:var(--sub);font-size:15px;max-width:460px;}
+  .dim-list{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;}
+  .dim-item{display:flex;align-items:baseline;gap:8px;font-size:14px;}
+  .dim-item .dot{width:8px;height:8px;border-radius:50%;flex:none;transform:translateY(-1px);}
+  .dim-item .desc{color:var(--sub);font-size:12.5px;}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--ink);color:#F6F3EE;border:none;border-radius:12px;padding:14px 28px;font-size:15px;font-weight:500;font-family:inherit;cursor:pointer;transition:opacity .2s ease;}
+  .btn:hover{opacity:.88;}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);}
+  .btn-row{margin-top:32px;display:flex;gap:12px;flex-wrap:wrap;}
+  .disclaimer{margin-top:26px;font-size:12.5px;color:var(--sub);border-top:1px solid var(--line-soft);padding-top:18px;}
+  .disclaimer strong{color:var(--ink);font-weight:500;}
+
+  .quiz-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;font-size:13px;color:var(--sub);}
+  .progress{height:4px;background:var(--line-soft);border-radius:4px;overflow:hidden;margin-bottom:30px;}
+  .progress span{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .3s ease;}
+  .q-title{font-size:19px;font-weight:500;margin-bottom:22px;}
+  .options{display:flex;flex-direction:column;gap:12px;}
+  .option{background:var(--card-2);border:1px solid var(--line-soft);border-radius:12px;padding:15px 18px;cursor:pointer;font-size:15px;display:flex;align-items:center;gap:12px;transition:border-color .2s ease,background .2s ease;}
+  .option:hover{border-color:var(--line);}
+  .option .mark{width:18px;height:18px;border:1.5px solid var(--line);border-radius:50%;flex:none;position:relative;}
+  .option.selected{border-color:var(--accent);background:#F0F3F3;}
+  .option.selected .mark{border-color:var(--accent);}
+  .option.selected .mark::after{content:"";position:absolute;inset:4px;background:var(--accent);border-radius:50%;}
+
+  /* 结果报告 */
+  .result-hero{text-align:center;padding:24px 0 8px;}
+  .version-tag{display:inline-block;font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:4px 14px;margin-bottom:18px;letter-spacing:.08em;}
+  .overall{font-size:52px;font-weight:700;}
+  .overall small{font-size:18px;color:var(--sub);font-weight:400;}
+  .overall-label{font-size:13px;color:var(--sub);margin-top:4px;}
+  .archetype{margin-top:18px;display:inline-block;padding:10px 22px;border:1px solid var(--line);border-radius:999px;font-size:17px;font-weight:500;}
+  .archetype-desc{margin-top:14px;color:var(--sub);font-size:14px;max-width:440px;margin-left:auto;margin-right:auto;}
+  .top-tags{margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+  .top-tags span{font-size:12.5px;color:var(--sub);border:1px solid var(--line-soft);border-radius:6px;padding:3px 10px;}
+
+  .section-title{font-size:15px;font-weight:500;margin:34px 0 16px;display:flex;align-items:center;gap:10px;}
+  .section-title::before{content:"";width:16px;height:1px;background:var(--line);}
+  .section-sub{font-size:12px;color:var(--sub);margin-left:auto;}
+
+  .bars{display:flex;flex-direction:column;gap:15px;}
+  .bar-row{display:grid;grid-template-columns:88px 1fr 48px;align-items:center;gap:12px;}
+  .bar-row .name{font-size:13.5px;}
+  .bar-track{height:8px;background:var(--line-soft);border-radius:8px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:8px;transition:width .6s ease;}
+  .bar-row .pct{font-size:13px;color:var(--sub);text-align:right;font-variant-numeric:tabular-nums;}
+
+  .detail-list{display:flex;flex-direction:column;gap:14px;}
+  .detail{padding:18px 20px;}
+  .detail .d-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+  .detail .d-name{font-size:15px;font-weight:500;}
+  .detail .d-pct{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;}
+  .tag{display:inline-block;font-size:12px;color:var(--sub);border:1px solid var(--line-soft);border-radius:6px;padding:2px 8px;margin-left:8px;}
+  .detail .d-desc{font-size:13.5px;color:var(--sub);}
+
+  .block{padding:20px;}
+  .block h3{font-size:15px;font-weight:500;margin-bottom:10px;}
+  .block p{font-size:14px;color:var(--ink);}
+  .block .muted{color:var(--sub);font-size:13.5px;}
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+  .pill{font-size:12.5px;border:1px solid var(--line-soft);border-radius:6px;padding:4px 10px;color:var(--ink);}
+  .trap{margin-top:14px;background:#F7F1EA;border:1px solid var(--line-soft);border-radius:10px;padding:12px 14px;font-size:13.5px;color:var(--ink);}
+  .synergy{margin-top:12px;display:flex;flex-direction:column;gap:8px;}
+  .synergy div{font-size:13.5px;color:var(--sub);}
+  .advice{margin-top:12px;display:flex;flex-direction:column;gap:8px;}
+  .advice li{font-size:13.5px;margin-left:18px;color:var(--ink);}
+
+  .grow-item{padding:18px 20px;}
+  .grow-item .g-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+  .grow-item .g-name{font-size:15px;font-weight:500;}
+  .grow-item .g-pct{font-size:15px;color:var(--sub);font-variant-numeric:tabular-nums;}
+  .grow-item .g-desc{font-size:13.5px;color:var(--sub);}
+  .grow-item .g-practice{margin-top:10px;font-size:13px;background:var(--card-2);border-left:2px solid var(--accent);padding:8px 12px;border-radius:0 8px 8px 0;}
+
+  .dir-list{display:flex;flex-direction:column;gap:14px;}
+  .dir{padding:18px 20px;}
+  .dir .dir-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+  .dir .dir-name{font-size:15px;font-weight:500;}
+  .dir .dir-match{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;}
+  .dir .dir-reason{font-size:13.5px;color:var(--sub);}
+  .dir .dir-step{margin-top:8px;font-size:13px;}
+  .dir .dir-step b{font-weight:500;}
+  .caution-list{display:flex;flex-direction:column;gap:10px;margin-top:6px;}
+  .caution{background:#F7F1EA;border:1px solid var(--line-soft);border-radius:10px;padding:12px 14px;font-size:13.5px;}
+  .caution b{font-weight:500;}
+  .caution span{color:var(--sub);}
+
+  .plan{display:flex;flex-direction:column;gap:14px;}
+  .plan-col{padding:18px 20px;}
+  .plan-col h3{font-size:14px;font-weight:500;margin-bottom:10px;}
+  .plan-col ul{list-style:none;display:flex;flex-direction:column;gap:8px;}
+  .plan-col li{font-size:13.5px;padding-left:22px;position:relative;}
+  .plan-col li::before{content:"";position:absolute;left:0;top:7px;width:10px;height:10px;border:1.5px solid var(--accent);border-radius:3px;}
+
+  .note-card{margin-top:26px;font-size:12.5px;color:var(--sub);background:var(--card-2);border:1px dashed var(--line);border-radius:var(--radius);padding:18px;}
+  .note-card p{margin-bottom:8px;}
+  .note-card p:last-child{margin-bottom:0;}
+  .footer-meta{margin-top:18px;text-align:center;font-size:12px;color:var(--sub);}
+
+  /* 历史记录 */
+  .history-box{margin-top:26px;display:flex;flex-direction:column;gap:10px;}
+  .history-title{font-size:13px;color:var(--sub);margin-bottom:2px;}
+  .history-item{display:flex;align-items:center;gap:12px;background:var(--card-2);border:1px solid var(--line-soft);border-radius:12px;padding:14px 16px;cursor:pointer;transition:border-color .2s ease;}
+  .history-item:hover{border-color:var(--line);}
+  .history-item .h-main{flex:1;}
+  .history-item .h-name{font-size:15px;font-weight:500;}
+  .history-item .h-time{font-size:12px;color:var(--sub);margin-top:2px;}
+  .history-item .h-pct{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;}
+  .history-empty{font-size:13px;color:var(--sub);}
+
+  /* 结果图预览 */
+  .result-img-box{margin-top:18px;display:none;}
+  .result-img-box.show{display:block;}
+  .result-img-box img{width:100%;border-radius:var(--radius);border:1px solid var(--line-soft);display:block;}
+  .result-tip{font-size:12px;color:var(--sub);margin-top:8px;text-align:center;}
+
+  @media (max-width:480px){
+    .dim-list{grid-template-columns:1fr;}
+    .bar-row{grid-template-columns:76px 1fr 44px;}
+    h1{font-size:25px;}
+    .overall{font-size:44px;}
+  }
+</style>
+</head>
+<body>
+<div class="deco"><div class="ring"></div><div class="ring2"></div><div class="dots"></div><div class="line"></div></div>
+
+<div class="wrap">
+
+  <!-- 欢迎 -->
+  <section class="view active" id="view-welcome">
+    <div class="hero">
+      <div class="eyebrow">Money Archetype · 40 Questions · Deep Report</div>
+      <h1>搞钱原型深度自测</h1>
+      <p class="lead">40 道情境选择题，从 10 个维度评估你当下的行为倾向，生成一份分层分析报告。结果以百分比呈现，只描述倾向，不下定论。</p>
+    </div>
+    <div class="dim-list" id="dimList"></div>
+    <div class="btn-row"><button class="btn" id="startBtn">开始测试</button></div>
+    <div class="history-box" id="historyBox"></div>
+    <div class="disclaimer">
+      <strong>免责声明：</strong>本测试为娱乐向自我探索参考，结果基于你当下的作答，不代表能力上限，不构成职业、投资、创业或收入建议，也不作为心理诊断、录用或合作评估依据。历史结果仅保存在本机浏览器，不上传服务器；清理缓存或更换设备后将无法查看。
+    </div>
+  </section>
+
+  <!-- 答题 -->
+  <section class="view" id="view-quiz">
+    <div class="quiz-head">
+      <span id="qProgress">1 / 40</span>
+      <span>凭第一反应作答</span>
+    </div>
+    <div class="progress"><span id="progressBar" style="width:2.5%"></span></div>
+    <div class="card">
+      <div class="q-title" id="qTitle"></div>
+      <div class="options" id="options"></div>
+    </div>
+  </section>
+
+  <!-- 结果 -->
+  <section class="view" id="view-result">
+    <div class="result-hero">
+      <div class="version-tag">搞钱原型 40 题 · 深度版</div>
+      <div class="overall" id="overallPct">0<small>%</small></div>
+      <div class="overall-label">靠前三项的平均倾向程度</div>
+      <div class="archetype" id="archetypeName"></div>
+      <p class="archetype-desc" id="archetypeDesc"></p>
+      <div class="top-tags" id="topTags"></div>
+    </div>
+
+    <div class="section-title">各维度倾向分布<span class="section-sub">满分 100%</span></div>
+    <div class="card"><div class="bars" id="bars"></div></div>
+
+    <div class="section-title">逐项维度解读</div>
+    <div class="detail-list" id="detailList"></div>
+
+    <div class="section-title">原型深度解读</div>
+    <div class="card block" id="archetypeBlock"></div>
+
+    <div class="section-title">成长空间<span class="section-sub">倾向较弱的两项</span></div>
+    <div class="detail-list" id="growList"></div>
+
+    <div class="section-title">方向指南<span class="section-sub">现实中存在的岗位参考</span></div>
+    <div class="dir-list" id="dirList"></div>
+    <div class="section-title" style="margin-top:22px;">建议谨慎的方向</div>
+    <div class="caution-list" id="cautionList"></div>
+
+    <div class="section-title">行动计划<span class="section-sub">分阶段参考清单</span></div>
+    <div class="plan" id="planList"></div>
+
+    <div class="note-card">
+      <p><strong>结果说明：</strong>百分比反映你在该维度上的作答倾向，分值越高表示该行为倾向越明显；低分维度仅表示当下倾向较弱，不代表欠缺能力，也不构成限制。方向与计划均为自我探索参考，不构成收入承诺。</p>
+      <p><strong>免责声明：</strong>本测试为娱乐向自我探索参考，不代表能力上限，不构成职业、投资、创业或收入建议，不作为心理诊断、录用或合作评估依据。具体决策请结合实际情况，必要时咨询专业人士。</p>
+    </div>
+    <div class="footer-meta" id="footerMeta"></div>
+
+    <div class="btn-row">
+      <button class="btn" id="imgBtn">生成结果图</button>
+      <button class="btn ghost" id="retakeBtn">重新测试</button>
+    </div>
+    <div class="result-img-box" id="resultImgBox">
+      <img id="resultImg" alt="测试结果图" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+      <div class="result-tip">长按图片即可保存到相册，或点击下载。</div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ===== 10 维配置 ===== */
+const DIMS = {
+  D1:{name:"机会嗅觉", color:"#C9A7A0", desc:"对新路子、新工具和潜在需求的敏感程度", practice:"本周记下 3 个你观察到的小需求或新工具，各写一句它可能用上的场景。"},
+  D2:{name:"人脉联结", color:"#9DB4B8", desc:"认识、牵线和维系关系的倾向", practice:"本周主动和一位不同圈子的人聊一次，记录对方正在做的事和可能的交集。"},
+  D3:{name:"内容表达", color:"#B4A9BC", desc:"把想法和经历整理成内容向外传递的倾向", practice:"本周把一个你熟悉的话题写成一段 200 字左右的文字或一条短内容。"},
+  D4:{name:"执行交付", color:"#A7B5A0", desc:"把事情办妥帖、让人放心的程度", practice:"本周选一件小事，把细节清单列完再交付，记录对方的反馈。"},
+  D5:{name:"规划风控", color:"#C2A98F", desc:"先算账、看风险和做安排的倾向", practice:"下次尝试新事前，先写下投入上限、最坏情况和验证标准三条。"},
+  D6:{name:"行动冲劲", color:"#D4B59C", desc:"想到就尽快小步尝试的行动力", practice:"本周挑一个搁置已久的小点子，用最低成本做出一个可看的雏形。"},
+  D7:{name:"耐心沉淀", color:"#8FA6A0", desc:"接受长期积累、反复打磨的倾向", practice:"本周定一件需要连续做 7 天的小事，每天记录完成情况。"},
+  D8:{name:"抗压弹性", color:"#B7A6B0", desc:"受挫后调整恢复、继续推进的能力", practice:"遇到不顺时，先写一条可调整的做法，再决定下一步，而不是直接停住。"},
+  D9:{name:"自我营销", color:"#A9B7C6", desc:"展示自身价值、争取合理回报的倾向", practice:"本周整理一条你做成过的事和对应的价值，练一遍清楚表达的说法。"},
+  D10:{name:"资源调度", color:"#BFB09A", desc:"盘活并组合现有资源把事做成的倾向", practice:"下次想做一件事，先列出现有可调用的人、物、渠道，再看缺什么。"}
+};
+
+/* ===== 题库：10 维 ×4 题，选项 0–3 分 ===== */
+const QUESTIONS = [
+  /* D1 */
+  {dim:"D1", q:"刷手机时遇到新路子或新工具，你通常？", options:[{t:"划过去，不太在意",s:0},{t:"看一眼，觉得和自己关系不大",s:1},{t:"会停下来了解一下是什么",s:2},{t:"立刻想它能不能为我所用",s:3}]},
+  {dim:"D1", q:"身边出现一个没人注意的小需求，你会？", options:[{t:"完全没察觉",s:0},{t:"察觉到但没多想",s:1},{t:"记下来，偶尔琢磨",s:2},{t:"主动判断能不能做成事",s:3}]},
+  {dim:"D1", q:"对于新的赚钱方向，你获取信息的频率是？", options:[{t:"基本不主动了解",s:0},{t:"别人聊起才知道",s:1},{t:"会定期看看相关信息",s:2},{t:"经常主动找新方向和案例",s:3}]},
+  {dim:"D1", q:"看到一个陌生行业，你的第一反应是？", options:[{t:"没兴趣，不了解",s:0},{t:"等别人做成功再说",s:1},{t:"会查一查基本情况",s:2},{t:"主动找入行的人或案例研究",s:3}]},
+  /* D2 */
+  {dim:"D2", q:"遇到需要某方面资源或人的事，你通常？", options:[{t:"不知道找谁，算了",s:0},{t:"等别人介绍",s:1},{t:"从认识的人里想想办法",s:2},{t:"主动牵线，把合适的人对上",s:3}]},
+  {dim:"D2", q:"在社交场合里，你更习惯？", options:[{t:"尽量独处，少说话",s:0},{t:"只和熟悉的人聊",s:1},{t:"能和陌生人简单聊几句",s:2},{t:"主动认识不同圈子的人",s:3}]},
+  {dim:"D2", q:"朋友之间有事互相帮忙，你通常是？", options:[{t:"很少参与",s:0},{t:"被找才帮",s:1},{t:"能帮就帮",s:2},{t:"主动维系关系、乐于撮合",s:3}]},
+  {dim:"D2", q:"手里有个不错的机会，你会？", options:[{t:"自己知道就行",s:0},{t:"只告诉最熟的人",s:1},{t:"看情况分享给相关的人",s:2},{t:"主动想谁能用上，牵个线",s:3}]},
+  /* D3 */
+  {dim:"D3", q:"有个想法或经历，你更倾向？", options:[{t:"闷在心里不说",s:0},{t:"只和亲近的人讲",s:1},{t:"偶尔写点或发点东西",s:2},{t:"愿意整理成内容分享出去",s:3}]},
+  {dim:"D3", q:"把一件事讲清楚的能力，你自我评价？", options:[{t:"常说不清，别人听不明白",s:0},{t:"大概能说清",s:1},{t:"表达比较有条理",s:2},{t:"能把事讲得让人想听",s:3}]},
+  {dim:"D3", q:"如果要发一条推荐或测评，你？", options:[{t:"不知道写什么",s:0},{t:"能写几句但很干",s:1},{t:"能写出完整观点",s:2},{t:"习惯配上图和文案，主动包装",s:3}]},
+  {dim:"D3", q:"让你在一群人面前讲自己的观点，你？", options:[{t:"尽量回避",s:0},{t:"被点名才说，说得简短",s:1},{t:"能讲清楚自己的看法",s:2},{t:"愿意主动表达并带动话题",s:3}]},
+  /* D4 */
+  {dim:"D4", q:"答应下来的事，你通常？", options:[{t:"容易拖延或忘掉",s:0},{t:"勉强做完，质量一般",s:1},{t:"基本能按时办妥",s:2},{t:"交到别人手上让人放心",s:3}]},
+  {dim:"D4", q:"做一件具体的事，你的细致程度？", options:[{t:"常丢三落四",s:0},{t:"大问题不出就行",s:1},{t:"会注意主要细节",s:2},{t:"习惯把细节处理到位",s:3}]},
+  {dim:"D4", q:"别人找你重复做同一件事，往往是因为？", options:[{t:"很少有人回头找",s:0},{t:"偶尔被想起",s:1},{t:"做得还行会再来",s:2},{t:"认准你靠谱，反复找你",s:3}]},
+  {dim:"D4", q:"一件事做到一半发现很琐碎，你？", options:[{t:"容易撂下",s:0},{t:"拖着做完",s:1},{t:"按要求收尾",s:2},{t:"耐心把琐碎环节也处理好",s:3}]},
+  /* D5 */
+  {dim:"D5", q:"动手做一件事前，你对成本和风险的考虑？", options:[{t:"基本不想，先做了再说",s:0},{t:"大概估一下",s:1},{t:"会算主要花费和可能风险",s:2},{t:"习惯先算账、定好底线再进",s:3}]},
+  {dim:"D5", q:"手里有一笔钱，你更倾向？", options:[{t:"花完再说",s:0},{t:"想存但存不住",s:1},{t:"会存一部分做安排",s:2},{t:"有明确的收支和储蓄规划",s:3}]},
+  {dim:"D5", q:"面对一个不熟的项目，你先做什么？", options:[{t:"直接上手，边做边看",s:0},{t:"听别人怎么说",s:1},{t:"简单了解再决定",s:2},{t:"先摸清规则、投入和退路",s:3}]},
+  {dim:"D5", q:"要投入一笔时间或钱试新事，你会先？", options:[{t:"没想过退路",s:0},{t:"凭感觉定",s:1},{t:"估一下最坏情况",s:2},{t:"设好止损线和验证标准再进",s:3}]},
+  /* D6 */
+  {dim:"D6", q:"想到一个可以试的点子，你通常？", options:[{t:"一直想，很少动",s:0},{t:"放一阵，看心情",s:1},{t:"准备一段时间后试",s:2},{t:"尽快用最小成本先试一下",s:3}]},
+  {dim:"D6", q:"面对不确定的新尝试，你的态度？", options:[{t:"害怕，尽量不碰",s:0},{t:"等别人做成了再跟",s:1},{t:"条件合适愿意试",s:2},{t:"愿意先迈出小步探路",s:3}]},
+  {dim:"D6", q:"空闲时你更常见的状态是？", options:[{t:"歇着，不太安排事",s:0},{t:"想到什么做什么",s:1},{t:"会列点要做的事",s:2},{t:"主动找事推进、不停下来",s:3}]},
+  {dim:"D6", q:"一件事准备到什么程度你会动手？", options:[{t:"总觉得没准备好，一直拖",s:0},{t:"等条件完全齐备",s:1},{t:"差不多了就开始",s:2},{t:"先动起来，边做边补",s:3}]},
+  /* D7 */
+  {dim:"D7", q:"一件事短期看不到结果，你会？", options:[{t:"很快放弃",s:0},{t:"犹豫一阵子",s:1},{t:"能坚持一段时间",s:2},{t:"接受需要长期积累，持续做",s:3}]},
+  {dim:"D7", q:"你更相信哪种做事逻辑？", options:[{t:"最好一把赚快钱",s:0},{t:"有快钱就抓",s:1},{t:"快慢结合",s:2},{t:"靠口碑和积累慢慢变厚",s:3}]},
+  {dim:"D7", q:"对于需要反复打磨的技能或作品，你？", options:[{t:"没耐心重复",s:0},{t:"做几次就想换",s:1},{t:"能按要求练下去",s:2},{t:"愿意长期重复、越做越好",s:3}]},
+  {dim:"D7", q:"需要长期维持一件枯燥但重要的事，你？", options:[{t:"很难坚持",s:0},{t:"靠外力催着做",s:1},{t:"能按节奏推进",s:2},{t:"养成习惯，持续投入",s:3}]},
+  /* D8 */
+  {dim:"D8", q:"一件事做砸了或数据很差，你通常？", options:[{t:"沮丧很久，不想再碰",s:0},{t:"闷一阵，缓得比较慢",s:1},{t:"调整后能继续",s:2},{t:"很快复盘，换个方式再来",s:3}]},
+  {dim:"D8", q:"被否定或收到负面反馈，你会？", options:[{t:"很受打击，怀疑自己",s:0},{t:"不太舒服，放在心上",s:1},{t:"分辨一下有没有道理",s:2},{t:"就事论事，改完就翻篇",s:3}]},
+  {dim:"D8", q:"同时被几件事压住，你的状态？", options:[{t:"容易乱掉、崩住",s:0},{t:"应付得很吃力",s:1},{t:"能勉强扛住",s:2},{t:"能分清主次，逐步处理",s:3}]},
+  {dim:"D8", q:"计划被打乱，你通常？", options:[{t:"很烦躁，停住不动",s:0},{t:"需要缓一阵才重新排",s:1},{t:"重新调整顺序继续",s:2},{t:"很快换方案，接着推进",s:3}]},
+  /* D9 */
+  {dim:"D9", q:"有了成果或优势，你通常？", options:[{t:"不好意思说，等别人发现",s:0},{t:"熟人问起才提",s:1},{t:"会在合适场合展示",s:2},{t:"主动把自己的价值讲清楚",s:3}]},
+  {dim:"D9", q:"谈价格或谈条件时，你？", options:[{t:"不敢开口，容易压低自己",s:0},{t:"被动接受对方给的",s:1},{t:"能争取自己认为合理的",s:2},{t:"敢明码标价并说明价值",s:3}]},
+  {dim:"D9", q:"让别人记住你的特点，你？", options:[{t:"没什么存在感",s:0},{t:"随别人怎么看",s:1},{t:"有自己固定的风格",s:2},{t:"主动经营自己的标签和形象",s:3}]},
+  {dim:"D9", q:"收到合作机会，你倾向？", options:[{t:"怕做不好，婉拒",s:0},{t:"犹豫很久才答应",s:1},{t:"评估后愿意接",s:2},{t:"主动争取想参与的机会",s:3}]},
+  /* D10 */
+  {dim:"D10", q:"手里资源有限（时间/钱/工具），你？", options:[{t:"不知道怎么分配",s:0},{t:"用到哪算哪",s:1},{t:"会分一分主次",s:2},{t:"习惯把有限资源压到最值得的事上",s:3}]},
+  {dim:"D10", q:"想做一件事但缺条件，你会？", options:[{t:"觉得做不了就放弃",s:0},{t:"等条件齐了再说",s:1},{t:"找找现有东西能不能凑",s:2},{t:"主动盘活手上的人、物、渠道去拼",s:3}]},
+  {dim:"D10", q:"能用现成的工具或渠道帮自己省事吗？", options:[{t:"很少想到用",s:0},{t:"别人教了才用",s:1},{t:"会主动找工具提效",s:2},{t:"擅长组合不同资源做成一件事",s:3}]},
+  {dim:"D10", q:"一件事需要多方配合，你？", options:[{t:"不知道怎么协调",s:0},{t:"只做好自己那部分",s:1},{t:"能对接必要的人",s:2},{t:"会把各方资源和分工串起来",s:3}]}
+];
+
+/* ===== 原型库 ===== */
+const ARCHETYPES = {
+  D1:{name:"先机观察者", desc:"你对新信息和潜在需求较为敏感，靠前倾向是先发现机会。能否落地，还需结合行动、执行等维度综合判断。", challenge:"点子多、起步快，容易铺得太散；需要学会筛选，把注意力收回到少数能验证的方向上。", traits:[{"t":"对新工具、新信息反应快"},{"t":"容易注意到别人忽略的需求"},{"t":"习惯先判断一件事值不值得跟"}], scenes:["热点跟卖","选题捕捉","信息差整理","测评比价"], trap:"只追风口不留沉淀，风一过容易归零。", synergy:[["行动冲劲","想到苗头后尽快小步验证"],["内容表达","把发现的苗头整理成可传播的内容"]], advice:["每天记录一条观察到的机会或需求","试之前先写清最小验证动作和成本"]},
+  D2:{name:"资源联结者", desc:"你在认识他人、牵线协作上较为主动，靠前倾向是通过关系和对接推进事情。", challenge:"人情容易压过生意，该明确的价值和边界要提前讲清，关系也需要沉淀成可复用的资源。", traits:[{"t":"愿意主动认识不同圈子的人"},{"t":"能发现谁和谁可以对上"},{"t":"乐于撮合和协调"}], scenes:["居间对接","社群运营","分销联盟","拼团团购"], trap:"只攒人脉不沉淀资产，关系难以持续转化。", synergy:[["资源调度","把对接来的资源串成完整链路"],["执行交付","对接后有人把落地环节兜住"]], advice:["整理一份可对接的供需清单","合作前先明确分工、价值和结算方式"]},
+  D3:{name:"表达创作者", desc:"你更愿意把想法和经历整理成内容向外传递，靠前倾向是通过表达被看见。", challenge:"容易纠结完美迟迟不发，也可能只自嗨不看反馈；需要持续输出并根据反馈调整。", traits:[{"t":"有把事情讲清楚的意愿"},{"t":"愿意整理观点和经历"},{"t":"对内容形式有自己的想法"}], scenes:["图文/短视频账号","文案代写","干货资料包","个人 IP 表达"], trap:"只自我表达不看受众，内容难形成传播和信任。", synergy:[["自我营销","把作品和价值主动展示出去"],["耐心沉淀","持续更新，慢慢积累粉丝和口碑"]], advice:["定一个垂直方向，保持稳定更新","每发一条记录反馈，再决定优化方向"]},
+  D4:{name:"稳健手艺人", desc:"你更倾向把具体事情办妥帖、让人放心，靠前倾向是靠交付质量和口碑积累。", challenge:"容易被零散小事占满，单价和时间被压低；也需要主动展示手艺，否则好服务不容易被看见。", traits:[{"t":"答应的事能按时办妥"},{"t":"注意细节和交付质量"},{"t":"容易获得回头和转介绍"}], scenes:["定制接单","上门/陪伴服务","细节处理","售后协助"], trap:"埋头做事不做展示，优势难以被更多人看到。", synergy:[["内容表达","把交付过程和口碑记录下来"],["耐心沉淀","靠复购和口碑长期积累"]], advice:["把服务流程标准化，减少重复沟通","整理过往案例，作为对外展示的素材"]},
+  D5:{name:"底盘规划者", desc:"你做事前更倾向先算账、看风险和做安排，靠前倾向是在可控范围内推进。", challenge:"算得太细可能迟迟不行动，错过窗口；需要留出小步试错的预算，把规划和行动分开。", traits:[{"t":"先考虑成本和风险"},{"t":"有收支和节奏安排的习惯"},{"t":"倾向先摸清规则和退路"}], scenes:["标准化复购产品","成本/库存控制型小生意","规划类内容","低风险长期积累"], trap:"过度保守，把本来可以小步验证的机会也挡在外面。", synergy:[["行动冲劲","在可控预算内先迈出小步"],["耐心沉淀","用长期复利思路守住利润"]], advice:["给想试的方向设一个明确的试错预算","把一次尝试的成本、止损线写下来再进"]},
+  D6:{name:"先行试水者", desc:"你想到点子后更愿意尽快小步尝试，靠前倾向是用行动先探路。", challenge:"启动快但容易缺规划和沉淀，需要在试的同时记录数据，判断哪些值得继续加码。", traits:[{"t":"愿意先动手再补条件"},{"t":"对新尝试的接受度高"},{"t":"空闲时也在主动推进事情"}], scenes:["快周转轻资产试水","一件代发","最小成本验证","跨界尝鲜"], trap:"试得太浅，每个方向都没有形成积累。", synergy:[["机会嗅觉","为行动提供值得试的方向"],["规划风控","用成本和验证标准约束试水"]], advice:["每次试水定一个可判断的验证标准","把跑通过的做法整理成可复用流程"]},
+  D7:{name:"长期复利者", desc:"你较能接受长期积累和反复打磨，靠前倾向是靠持续投入慢慢沉淀。", challenge:"长期投入见效慢，容易中途失去反馈；需要设置阶段性小目标，让积累能被看见。", traits:[{"t":"能坚持短期看不到结果的事"},{"t":"愿意反复打磨技能和作品"},{"t":"看重口碑和长期价值"}], scenes:["复购型产品","技能/作品长期打磨","账号/IP 慢养","经验整理售卖"], trap:"只埋头积累，不及时根据反馈调整方向。", synergy:[["内容表达","把积累过程变成可展示的内容"],["执行交付","用稳定交付支撑长期口碑"]], advice:["把长期目标拆成每周可完成的小节点","定期复盘哪些积累正在产生反馈"]},
+  D8:{name:"弹性修复者", desc:"你在受挫后调整恢复的倾向较强，靠前倾向是复盘后继续推进。", challenge:"恢复快也可能跳过必要的总结；需要把复盘沉淀成经验，而不是只靠状态回升。", traits:[{"t":"受挫后能较快调整"},{"t":"能就事论事看待反馈"},{"t":"计划被打乱后能重新排序"}], scenes:["高压快节奏岗位","陪跑/陪伴服务","需要反复迭代的项目","应急协调"], trap:"恢复太快，容易重复踩同一个坑。", synergy:[["执行交付","把调整后的方案稳定落地"],["耐心沉淀","从每次复盘中沉淀方法"]], advice:["每次不顺后写一条具体的调整动作","区分情绪问题和方法问题，分别处理"]},
+  D9:{name:"个人品牌主理人", desc:"你愿意展示自身价值并争取合理回报，靠前倾向是通过形象和表达获得机会。", challenge:"自我展示需要真实成果支撑，避免只包装不交付；价值表达要和实际能力匹配。", traits:[{"t":"能主动讲清自己的优势"},{"t":"愿意争取合理的价格和机会"},{"t":"有经营个人标签的意识"}], scenes:["个人 IP 账号","接单报价","商单合作","对外谈判"], trap:"放大宣传但交付跟不上，影响信任。", synergy:[["内容表达","用持续作品支撑个人标签"],["执行交付","用稳定交付兑现展示出的价值"]], advice:["先沉淀几个可展示的真实成果","练习用一句话讲清自己提供的价值"]},
+  D10:{name:"资源操盘手", desc:"你倾向盘活并组合现有资源把事做成，靠前倾向是靠调度和协作推进。", challenge:"容易依赖现有资源，忽略新资源的开拓；需要清楚哪些资源是自己可复用的。", traits:[{"t":"会分配有限资源的主次"},{"t":"擅长凑齐现有条件"},{"t":"能把多方人和事串起来"}], scenes:["资源整合对接","组合式服务","渠道借力","多方协作项目"], trap:"只做串联不掌握核心能力，议价空间有限。", synergy:[["人脉联结","扩展可调用的资源范围"],["规划风控","评估资源投入的成本和回报"]], advice:["盘点自己可长期调用的人、物、渠道","在协作中逐步沉淀一项可独立交付的能力"]}
+};
+
+/* ===== 方向库 ===== */
+const DIRECTIONS = [
+  {role:"电商选品 / 测款专员", dims:["D1","D6"], desc:"在店铺或供应链里跟踪热销趋势，挑出候选品、小批量上架测试，根据点击和反馈决定主推或淘汰。", step:"先在一个平台蹲 3 天同类目热卖款，记录价格、卖点和评价里的痛点。"},
+  {role:"测评 / 种草写手（图文或短视频）", dims:["D1","D3"], desc:"试用产品后写图文、拍短测评，输出卖点和真实使用感受，为店铺或品牌做种草内容。", step:"选一个你熟悉的品类，先写 3 篇不同角度的测评样稿。"},
+  {role:"社媒内容运营 / 选题助理", dims:["D1","D3"], desc:"追踪热点和评论区反馈，给账号出选题、排内容日历，跟进每条内容的数据并调整方向。", step:"拆解 5 个同赛道账号的爆款标题，整理成一张选题表。"},
+  {role:"BD 商务对接 / 渠道居间", dims:["D2","D10"], desc:"对接达人、供应商和合作方，谈资源置换、分销和合作条件，牵线促成成交并维护关系。", step:"列一份你能接触到的供需双方清单，标注各自需求和可对接点。"},
+  {role:"个人 IP 主理人 / 垂直出镜博主", dims:["D3","D9"], desc:"围绕一个垂直定位持续输出内容，经营个人标签，积累关注后接商单或带自有产品。", step:"定一个垂直方向，先备 5 条内容脚本，再开始稳定更新。"},
+  {role:"定制设计 / 手作接单（海报、PPT、简历、手工）", dims:["D4","D7"], desc:"按客户需求做定制设计、排版、手工制品，按单交付，靠质量和口碑获得复购与转介绍。", step:"整理 3 个过往作品，挂到接单平台或朋友圈先接小单试水。"},
+  {role:"电商运营 / 数据复盘助理", dims:["D5","D7"], desc:"盯店铺流量、转化、成本和库存，定期复盘数据，调整上架、定价和投放节奏。", step:"用一个现成小店或模拟数据，做一份一周的收支与转化记录。"},
+  {role:"闲鱼 / 二手倒卖与一件代发", dims:["D6","D10"], desc:"低买高卖或做一件代发，用最小成本测试哪些品能跑通，出单慢的及时汰换。", step:"挑 3 个身边闲置或可代发的品，各挂一周记录咨询和出价情况。"},
+  {role:"资料包 / 模板整理售卖（数字商品）", dims:["D3","D7"], desc:"把经验、模板、教程整理成标准化数字商品，长期挂售，形成被动出单。", step:"先做一份 10 条以上的干货清单或可复用模板样稿。"},
+  {role:"售后客服 / 项目协调助理", dims:["D8","D4"], desc:"处理咨询和投诉、跟进订单进度、协调多方需求，在变动和突发情况里把事情推进落地。", step:"梳理一套常见问题应答和跟进清单，模拟走一遍完整流程。"}
+];
+
+/* ===== 谨慎方向（按短板维度） ===== */
+const CAUTION = {
+  D5:{name:"重库存囤货的批发 / 压货型卖家", reason:"规划风控倾向偏弱，垫资、备货和止损线需要先补上课。"},
+  D7:{name:"长期深耕、短期难见反馈的垂类原创账号", reason:"耐心沉淀倾向偏弱，长时间看不到数据时容易中断，先评估自己的坚持节奏。"},
+  D4:{name:"高度讲究细节的质检、校对或精细排版岗", reason:"执行交付倾向偏弱，琐碎环节的把控容易出疏漏，需要额外检查机制。"},
+  D8:{name:"高压快节奏的直播中控、突发应急岗", reason:"抗压弹性倾向偏弱，频繁被催促和突发打断的场景先确认自己能否承受。"},
+  D9:{name:"强主动推销的电话销售、地推拓客岗", reason:"自我营销倾向偏弱，主动开口报价和说服他人的环节可以先从小规模练习。"},
+  D2:{name:"高度依赖陌生拓客的渠道招商岗", reason:"人脉联结倾向偏弱，前期大量认识陌生人、维护关系的获客方式需另作安排。"}
+};
+
+/* ===== 状态 ===== */
+let current=0;
+let scores={};
+let answers=new Array(QUESTIONS.length).fill(null);
+Object.keys(DIMS).forEach(k=>scores[k]=0);
+
+function $(id){return document.getElementById(id);}
+function showView(id){document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));$(id).classList.add("active");window.scrollTo({top:0,behavior:"smooth"});}
+function levelOf(p){if(p>=80)return"明显优势";if(p>=60)return"较为突出";if(p>=40)return"初步显现";return"待发展";}
+function dimPct(d){return Math.round(scores[d]/12*100);}
+
+function renderDimList(){
+  const box=$("dimList");box.innerHTML="";
+  Object.keys(DIMS).forEach(k=>{
+    const d=DIMS[k];
+    const el=document.createElement("div");el.className="dim-item";
+    el.innerHTML='<span class="dot" style="background:'+d.color+'"></span><span>'+d.name+'</span><span class="desc">'+d.desc+'</span>';
+    box.appendChild(el);
+  });
+}
+
+function renderQuestion(){
+  const q=QUESTIONS[current];
+  $("qProgress").textContent=(current+1)+" / "+QUESTIONS.length;
+  $("progressBar").style.width=((current+1)/QUESTIONS.length*100)+"%";
+  $("qTitle").textContent=q.q;
+  const box=$("options");box.innerHTML="";
+  q.options.forEach((opt,idx)=>{
+    const el=document.createElement("div");
+    el.className="option"+(answers[current]===idx?" selected":"");
+    el.innerHTML='<span class="mark"></span><span>'+opt.t+'</span>';
+    el.addEventListener("click",()=>selectOption(idx));
+    box.appendChild(el);
+  });
+}
+function recalc(){
+  Object.keys(scores).forEach(k=>scores[k]=0);
+  QUESTIONS.forEach((question,i)=>{if(answers[i]!==null){scores[question.dim]+=question.options[answers[i]].s;}});
+}
+function selectOption(idx){
+  answers[current]=idx;recalc();renderQuestion();
+  setTimeout(()=>{if(current<QUESTIONS.length-1){current++;renderQuestion();}else{renderResult();showView("view-result");}},220);
+}
+
+/* ===== 本地历史记录（仅存本机浏览器） ===== */
+const HISTORY_KEY="money_test_history_v1";
+let isHistoryView=false;
+let currentReport=null;
+
+function getHistory(){
+  try{return JSON.parse(localStorage.getItem(HISTORY_KEY))||[];}catch(e){return [];}
+}
+function saveHistory(record){
+  try{
+    const list=getHistory();
+    list.push(record);
+    while(list.length>10)list.shift();
+    localStorage.setItem(HISTORY_KEY,JSON.stringify(list));
+  }catch(e){}
+}
+function fmtTime(ts){
+  const d=new Date(ts),pad=n=>String(n).padStart(2,"0");
+  return d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes());
+}
+function renderHistory(){
+  const box=$("historyBox"),list=getHistory();
+  if(!list.length){box.innerHTML="";return;}
+  box.innerHTML='<div class="history-title">历史结果（本机保存）</div>'+list.map((r,i)=>{
+    const arch=ARCHETYPES[r.main]||{name:"—"};
+    return '<div class="history-item" data-i="'+i+'"><div class="h-main"><div class="h-name">'+arch.name+'</div><div class="h-time">'+fmtTime(r.ts)+'</div></div><div class="h-pct">'+r.overall+'%</div></div>';
+  }).join("");
+  box.querySelectorAll(".history-item").forEach(el=>{
+    el.addEventListener("click",()=>loadHistory(Number(el.dataset.i)));
+  });
+}
+function loadHistory(i){
+  const r=getHistory()[i];if(!r)return;
+  Object.keys(scores).forEach(k=>scores[k]=r.scores[k]||0);
+  isHistoryView=true;
+  renderResult();showView("view-result");
+}
+
+function renderResult(){
+  const entries=Object.keys(DIMS).map(k=>({dim:k,pct:dimPct(k)})).sort((a,b)=>b.pct-a.pct);
+  const top3=entries.slice(0,3), bottom2=entries.slice(-2);
+  const overall=Math.round(top3.reduce((s,e)=>s+e.pct,0)/3);
+  const main=top3[0].dim;
+  const arch=ARCHETYPES[main];
+  currentReport={entries,top3,overall,main,arch};
+
+  $("overallPct").innerHTML=overall+'<small>%</small>';
+  $("archetypeName").textContent=arch.name;
+  $("archetypeDesc").textContent=arch.desc;
+  $("topTags").innerHTML=top3.map(e=>'<span>'+DIMS[e.dim].name+' '+e.pct+'%</span>').join("");
+
+  /* 条形图（固定顺序） */
+  const bars=$("bars");bars.innerHTML="";
+  Object.keys(DIMS).forEach(k=>{
+    const p=dimPct(k);
+    const row=document.createElement("div");row.className="bar-row";
+    row.innerHTML='<span class="name">'+DIMS[k].name+'</span><span class="bar-track"><span class="bar-fill" style="width:'+p+'%;background:'+DIMS[k].color+'"></span></span><span class="pct">'+p+'%</span>';
+    bars.appendChild(row);
+  });
+
+  /* 逐项明细 */
+  const dl=$("detailList");dl.innerHTML="";
+  entries.forEach(e=>{
+    const d=DIMS[e.dim];
+    const desc=levelDesc(e.pct,d.desc);
+    const card=document.createElement("div");card.className="card detail";
+    card.innerHTML='<div class="d-head"><span class="d-name">'+d.name+'<span class="tag">'+levelOf(e.pct)+'</span></span><span class="d-pct" style="color:'+d.color+'">'+e.pct+'%</span></div><div class="d-desc">'+desc+'</div>';
+    dl.appendChild(card);
+  });
+
+  /* 原型深度解读 */
+  const ab=$("archetypeBlock");
+  const synergyHtml=arch.synergy.map(s=>'<div>+'+s[0]+'　'+s[1]+'</div>').join("");
+  const adviceHtml='<ul class="advice">'+arch.advice.map(a=>'<li>'+a+'</li>').join("")+'</ul>';
+  const scenesHtml='<div class="pill-row">'+arch.scenes.map(s=>'<span class="pill">'+s+'</span>').join("")+'</div>';
+  ab.innerHTML=
+    '<h3>'+arch.name+'</h3>'+
+    '<p>'+arch.desc+'</p>'+
+    '<div class="trap"><b>潜在挑战：</b>'+arch.challenge+'</div>'+
+    '<h3 style="margin-top:18px;">靠前特征</h3>'+
+    '<div class="pill-row">'+arch.traits.map(t=>'<span class="pill">'+t.t+'</span>').join("")+'</div>'+
+    '<h3 style="margin-top:18px;">适配场景参考</h3>'+scenesHtml+
+    '<div class="trap" style="margin-top:14px;"><b>需要注意的陷阱：</b>'+arch.trap+'</div>'+
+    '<div class="synergy" style="margin-top:14px;"><h3>维度协同</h3>'+synergyHtml+'</div>'+
+    '<div class="advice" style="margin-top:14px;"><h3>发挥建议</h3>'+adviceHtml+'</div>';
+
+  /* 成长空间 */
+  const gl=$("growList");gl.innerHTML="";
+  bottom2.forEach(e=>{
+    const d=DIMS[e.dim];
+    const card=document.createElement("div");card.className="card grow-item";
+    card.innerHTML='<div class="g-head"><span class="g-name">'+d.name+'<span class="tag">'+levelOf(e.pct)+'</span></span><span class="g-pct">'+e.pct+'%</span></div><div class="g-desc">'+d.desc+'。当下倾向较弱，并不代表欠缺能力，可作为后续观察方向。</div><div class="g-practice">本周练习：'+d.practice+'</div>';
+    gl.appendChild(card);
+  });
+
+  /* 方向推荐：按关联维度平均分排序取前 6 */
+  const scored=DIRECTIONS.map(dir=>{
+    const avg=Math.round(dir.dims.reduce((s,d)=>s+dimPct(d),0)/dir.dims.length);
+    return {dir,avg};
+  }).sort((a,b)=>b.avg-a.avg).slice(0,6);
+  const dl2=$("dirList");dl2.innerHTML="";
+  scored.forEach(x=>{
+    const el=document.createElement("div");el.className="card dir";
+    el.innerHTML='<div class="dir-head"><span class="dir-name">'+x.dir.role+'</span><span class="dir-match">匹配度 '+x.avg+'%</span></div><div class="dir-reason">'+x.dir.desc+'</div><div class="dir-step"><b>现实中怎么入行：</b>'+x.dir.step+'</div>';
+    dl2.appendChild(el);
+  });
+
+  /* 谨慎方向：取短板维度对应项，最多 4 条 */
+  const cl=$("cautionList");cl.innerHTML="";
+  const cautionKeys=[...new Set(bottom2.map(e=>e.dim).concat(entries.filter(e=>e.pct<40).map(e=>e.dim)))];
+  cautionKeys.slice(0,4).forEach(k=>{
+    const c=CAUTION[k];if(!c)return;
+    const el=document.createElement("div");el.className="caution";
+    el.innerHTML='<b>'+c.name+'</b>　<span>'+c.reason+'</span>';
+    cl.appendChild(el);
+  });
+  if(!cl.innerHTML)cl.innerHTML='<div class="caution"><span>各维度分布相对均衡，暂无特别需要回避的方向。</span></div>';
+
+  /* 行动计划 */
+  const plan=$("planList");
+  const topDim=DIMS[top3[0].dim].name;
+  plan.innerHTML=
+    '<div class="card plan-col"><h3>短期 · 1–3 个月（验证期）</h3><ul>'+
+      '<li>第 1–2 周：围绕「'+topDim+'」选定 1 个具体切入点，写清目标人群、提供什么、在哪展示，整理成一页纸。</li>'+
+      '<li>第 3–6 周：用零成本或最低成本做出 1 个可交付小样（一条内容 / 一份作品 / 一个上架链接 / 一次服务），发到对应渠道，记录浏览、咨询、成交数据。</li>'+
+      '<li>第 7–12 周：按"有没有人咨询、有没有反馈、有没有人愿意付费"三个信号判断；反馈稳定就加码，没反馈就换切入点或渠道，不追加投入。</li>'+
+      '<li>同期每周打卡成长空间里的 1 个短板练习，记录完成情况。</li>'+
+    '</ul></div>'+
+    '<div class="card plan-col"><h3>中期 · 6–12 个月（沉淀期）</h3><ul>'+
+      '<li>把跑通的事整理成可复用流程：话术、模板、交付清单、报价表，减少重复沟通。</li>'+
+      '<li>积累 5–10 个可对外展示的案例或口碑反馈（评价、复购、成交记录）。</li>'+
+      '<li>每月复盘一次：投入时间与成本、产出、数据反馈，据此决定加码、调整还是止损。</li>'+
+      '<li>用已验证的方法做第二个小尝试，避免只靠单一渠道或单一客户。</li>'+
+    '</ul></div>'+
+    '<div class="card plan-col"><h3>长期 · 持续经营</h3><ul>'+
+      '<li>让靠前的 2–3 项能力形成稳定标签，别人想到某类事会先想到你。</li>'+
+      '<li>沉淀一项能独立交付、不完全依赖平台或他人的能力或产品。</li>'+
+      '<li>定期结合市场变化和自身状态更新方向判断，不固守单一路子。</li>'+
+    '</ul></div>';
+
+  /* 落款 */
+  const now=new Date();
+  const pad=n=>String(n).padStart(2,"0");
+  $("footerMeta").textContent=now.getFullYear()+"/"+pad(now.getMonth()+1)+"/"+pad(now.getDate())+" "+pad(now.getHours())+":"+pad(now.getMinutes())+" · 搞钱原型 40 题·深度版";
+
+  if(!isHistoryView){
+    saveHistory({ts:Date.now(),scores:{...scores},overall,main});
+  }
+}
+
+/* ===== 生成结果图（Canvas，莫兰迪极简） ===== */
+function roundRectPath(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+function drawResultImage(){
+  if(!currentReport)return;
+  const {entries,top3,overall,arch}=currentReport;
+  const W=750,H=1180,dpr=2;
+  const canvas=document.createElement("canvas");
+  canvas.width=W*dpr;canvas.height=H*dpr;
+  const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);
+  const F="'Noto Sans SC',-apple-system,sans-serif";
+
+  ctx.fillStyle="#EDE9E3";ctx.fillRect(0,0,W,H);
+  const M=44;
+  ctx.fillStyle="#F6F3EE";roundRectPath(ctx,M,M,W-2*M,H-2*M,24);ctx.fill();
+  ctx.strokeStyle="#D9D2C8";ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(W-M-6,M+6,72,0,Math.PI*2);ctx.stroke();
+
+  ctx.textAlign="center";
+  ctx.fillStyle="#8B837A";ctx.font="15px "+F;
+  ctx.fillText("搞钱原型 40 题 · 深度版",W/2,M+54);
+
+  ctx.fillStyle="#46423D";ctx.font="700 40px "+F;
+  ctx.fillText(arch.name,W/2,M+116);
+
+  ctx.fillStyle="#46423D";ctx.font="700 56px "+F;
+  ctx.fillText(overall+"%",W/2,M+192);
+  ctx.fillStyle="#8B837A";ctx.font="15px "+F;
+  ctx.fillText("靠前三项的平均倾向程度",W/2,M+224);
+
+  /* top3 胶囊 */
+  const tags=top3.map(e=>DIMS[e.dim].name+" "+e.pct+"%");
+  ctx.font="15px "+F;
+  let tagX=W/2;
+  const tagWidths=tags.map(t=>ctx.measureText(t).width+36);
+  const totalW=tagWidths.reduce((a,b)=>a+b,0)+(tags.length-1)*12;
+  let tx=W/2-totalW/2;
+  tags.forEach((t,i)=>{
+    ctx.fillStyle="#F0F3F3";roundRectPath(ctx,tx,M+258,tagWidths[i],34,17);ctx.fill();
+    ctx.fillStyle="#46423D";ctx.textAlign="center";
+    ctx.fillText(t,tx+tagWidths[i]/2,M+281);
+    tx+=tagWidths[i]+12;
+  });
+
+  /* 10 维条 */
+  let y=M+340;
+  entries.forEach(e=>{
+    const d=DIMS[e.dim];
+    ctx.textAlign="left";ctx.fillStyle="#46423D";ctx.font="15px "+F;
+    ctx.fillText(d.name,M+10,y+15);
+    ctx.fillStyle="#E6E1D8";roundRectPath(ctx,M+150,y,330,12,6);ctx.fill();
+    ctx.fillStyle=d.color;roundRectPath(ctx,M+150,y,Math.max(12,330*e.pct/100),12,6);ctx.fill();
+    ctx.textAlign="right";ctx.fillStyle="#8B837A";ctx.font="15px "+F;
+    ctx.fillText(e.pct+"%",W-M-10,y+15);
+    y+=52;
+  });
+
+  /* 底部 */
+  ctx.textAlign="center";ctx.fillStyle="#8B837A";ctx.font="13px "+F;
+  ctx.fillText("娱乐自测，结果仅供自我探索，不构成职业、投资或收入建议",W/2,H-M-34);
+  const now=new Date(),pad=n=>String(n).padStart(2,"0");
+  ctx.fillText(now.getFullYear()+"/"+pad(now.getMonth()+1)+"/"+pad(now.getDate()),W/2,H-M-12);
+
+  const url=canvas.toDataURL("image/png");
+  const img=$("resultImg");img.src=url;
+  $("resultImgBox").classList.add("show");
+  const a=document.createElement("a");a.href=url;a.download="搞钱原型结果图.png";document.body.appendChild(a);a.click();a.remove();
+}
+
+function levelDesc(p,base){
+  if(p>=80)return base+'。得分 '+p+'%，属于明显优势区间，这一行为倾向在你身上表现较强。';
+  if(p>=60)return base+'。得分 '+p+'%，较为突出，这一倾向在多数场景中会有所体现。';
+  if(p>=40)return base+'。得分 '+p+'%，初步显现，倾向中等，可结合具体场景继续观察。';
+  return base+'。得分 '+p+'%，待发展，当下这一倾向较弱，并不代表欠缺能力。';
+}
+
+$("startBtn").addEventListener("click",()=>{current=0;renderQuestion();showView("view-quiz");});
+$("imgBtn").addEventListener("click",drawResultImage);
+$("retakeBtn").addEventListener("click",()=>{
+  current=0;answers=new Array(QUESTIONS.length).fill(null);
+  Object.keys(scores).forEach(k=>scores[k]=0);
+  isHistoryView=false;currentReport=null;
+  $("resultImgBox").classList.remove("show");$("resultImg").src="";
+  renderDimList();renderHistory();showView("view-welcome");
+});
+renderDimList();renderHistory();
+</script>
+</body>
+</html>
